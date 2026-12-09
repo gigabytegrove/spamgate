@@ -9,11 +9,11 @@ import (
  "testing"
 )
 
-type trackingTrainingBody struct {
+type framingTrainingBody struct {
  io.Reader
  closed bool
 }
-func (b *trackingTrainingBody) Close() error { b.closed = true; return nil }
+func (b *framingTrainingBody) Close() error { b.closed = true; return nil }
 
 func TestControllerTrainingFraming(t *testing.T) {
  cases := []struct {
@@ -48,7 +48,7 @@ func TestControllerTrainingFraming(t *testing.T) {
  for _, tc := range cases {
   t.Run(tc.name,func(t *testing.T){
    r:=httptest.NewRequest(http.MethodPost,"/learnspam",strings.NewReader("sample!"))
-   body:=&trackingTrainingBody{Reader:r.Body}
+   body:=&framingTrainingBody{Reader:r.Body}
    r.Body=body
    tc.mutate(r)
    if got:=validateControllerTrainingFraming(r);got!=tc.want {t.Fatalf("framing status %d want %d",got,tc.want)}
