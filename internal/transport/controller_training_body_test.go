@@ -66,6 +66,7 @@ func TestControllerTrainingSampleClosesBody(t *testing.T) {
 	body := &closingTrainingBody{Reader: strings.NewReader("training")}
 	r := httptest.NewRequest(http.MethodPost, "/learnspam", nil)
 	r.Body = body
+	r.ContentLength = int64(len("training"))
 	if _, status := readControllerTrainingSample(httptest.NewRecorder(), r); status != http.StatusOK {
 		t.Fatalf("status %d", status)
 	}

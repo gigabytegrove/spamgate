@@ -25,7 +25,7 @@ func TestSMTPDurableOutboxAcknowledgment(t *testing.T) {
 	sent := 0
 	queue, err := NewDeliveryQueue(dir, store, func(_ context.Context, m core.Message, raw []byte) error {
 		sent++
-		if m.Sender != "sender@localhost" || !strings.Contains(string(raw), "Subject: accepted") {
+		if m.Sender != "sender@example.test" || !strings.Contains(string(raw), "Subject: accepted") {
 			t.Fatalf("SMTP envelope corrupted: %+v", m)
 		}
 		return nil
@@ -39,7 +39,7 @@ func TestSMTPDurableOutboxAcknowledgment(t *testing.T) {
 	}
 	defer l.Close()
 	_, peer, _ := net.ParseCIDR("127.0.0.1/32")
-	srv := &SMTP{Store: store, Scanner: &core.Scanner{Store: store}, CIDRs: []*net.IPNet{peer}, Domains: []string{"localhost"}, Queue: queue}
+	srv := &SMTP{Store: store, Scanner: &core.Scanner{Store: store, Resolver: milterStubDNS{}}, CIDRs: []*net.IPNet{peer}, Domains: []string{"example.test"}, Queue: queue}
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
@@ -74,10 +74,10 @@ func TestSMTPDurableOutboxAcknowledgment(t *testing.T) {
 	}
 	read("220 ")
 	cmd("HELO localhost", "250 ")
-	cmd("MAIL FROM:<sender@localhost>", "250 ")
-	cmd("RCPT TO:<user@localhost>", "250 ")
+	cmd("MAIL FROM:<sender@example.test>", "250 ")
+	cmd("RCPT TO:<user@example.test>", "250 ")
 	cmd("DATA", "354 ")
-	if _, e := fmt.Fprint(c, "From: sender@localhost\r\nTo: user@localhost\r\nDate: Tue, 01 Jan 2030 00:00:00 +0000\r\nMessage-ID: <smtp@localhost>\r\nSubject: accepted\r\n\r\nHello\r\n.\r\n"); e != nil {
+	if _, e := fmt.Fprint(c, "From: sender@example.test\r\nTo: user@example.test\r\nDate: Tue, 01 Jan 2030 00:00:00 +0000\r\nMessage-ID: <smtp@example.test>\r\nSubject: accepted\r\n\r\nHello\r\n.\r\n"); e != nil {
 		t.Fatal(e)
 	}
 	read("250 ")

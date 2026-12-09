@@ -30,6 +30,9 @@ func validateRelayEndpoint(address string) (string, error) {
  if strings.Contains(host, "%") {
   return "", errors.New("relay IPv6 zone identifiers are unsupported")
  }
+ if strings.HasPrefix(address, "[") && !strings.Contains(host, ":") {
+  return "", errors.New("bracketed relay hosts must be IPv6 addresses")
+ }
  if strings.Contains(host, ":") {
   ip, err := netip.ParseAddr(host)
   if err != nil || !ip.Is6() {

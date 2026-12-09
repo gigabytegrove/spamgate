@@ -61,6 +61,11 @@ func TestSMTPFailedMAILResetsPriorTransaction(t *testing.T) {
  send:=func(line,code string){t.Helper();if _,e:=fmt.Fprintf(conn,"%s\r\n",line);e!=nil{t.Fatal(e)};read(code)}
  read("220 ")
  send("HELO client.example.org","250 ")
+ send("MAIL FROM:<sender@example.org> SIZE=12","501 ")
+ send("EHLO client.example.org","250-")
+ read("250-")
+ read("250-")
+ read("250 ")
  send("MAIL FROM:<sender@example.org>","250 ")
  send("RCPT TO:<recipient@example.org>","250 ")
  send("MAIL FROM:<sender@example.org> SIZE=99999999","552 ")
@@ -78,7 +83,8 @@ func TestSMTPFailedMAILResetsPriorTransaction(t *testing.T) {
 }
 
 func TestSMTPListenerRefusesMissingDurableOutbox(t *testing.T) {
- srv:=&SMTP{Addr:"127.0.0.1:0"}
+ store,err:=core.Open(t.TempDir());if err!=nil{t.Fatal(err)}
+ srv:=&SMTP{Addr:"127.0.0.1:0",Store:store,Scanner:&core.Scanner{Store:store}}
  if err:=srv.Listen(context.Background());err==nil||!strings.Contains(err.Error(),"durable delivery queue"){
   t.Fatalf("unsafe listener started without spool: %v",err)
  }

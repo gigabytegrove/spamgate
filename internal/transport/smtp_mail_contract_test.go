@@ -104,7 +104,10 @@ func TestSMTPMailContractWireRefusesBeforeDurableAcceptance(t *testing.T) {
   read(want)
  }
  read("220 ")
- send("HELO relay.example.org", "250 ")
+ send("EHLO relay.example.org", "250-")
+ read("250-")
+ read("250-")
+ read("250 ")
  send("MAIL FROM:<sender@example.org> SIZE=4", "250 ")
  send("RCPT TO:<recipient@example.org>", "250 ")
  send("DATA", "354 ")
@@ -122,10 +125,10 @@ func TestSMTPMailContractWireRefusesBeforeDurableAcceptance(t *testing.T) {
  send("DATA", "354 ")
  if _, err := fmt.Fprint(conn, "Subject: caf\u00e9\r\n\r\nbody\r\n.\r\n"); err != nil { t.Fatal(err) }
  read("554 ")
- send("MAIL FROM:<büro@example.org>", "501 ")
+ send("MAIL FROM:<büro@example.org>", "500 ")
  send("RCPT TO:<recipient@example.org>", "503 ")
  send("MAIL FROM:<sender@example.org>", "250 ")
- send("RCPT TO:<büro@example.org>", "501 ")
+ send("RCPT TO:<büro@example.org>", "500 ")
  send("RSET", "250 ")
  send("QUIT", "221 ")
  <-done

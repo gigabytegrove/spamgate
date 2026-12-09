@@ -80,6 +80,7 @@ func TestRelayPreservesNullSMTPReversePathOnWire(t *testing.T) {
 				}
 				result.data = body.String()
 				result.err = reply("250 2.0.0 queued\r\n")
+				return // The final DATA acceptance, not QUIT, completes delivery.
 			case upper == "QUIT":
 				result.err = reply("221 2.0.0 bye\r\n")
 				return

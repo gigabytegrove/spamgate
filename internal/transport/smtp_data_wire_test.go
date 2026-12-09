@@ -135,7 +135,7 @@ func TestSMTPDotTransparencyDurableOriginal(t *testing.T) {
 	if err != nil { t.Fatal(err) }
 	defer listener.Close()
 	_, trusted, _ := net.ParseCIDR("127.0.0.1/32")
-	srv := &SMTP{Store: store, Scanner: &core.Scanner{Store: store, Resolver: milterStubDNS{}}, Queue: queue, CIDRs: []*net.IPNet{trusted}, Domains: []string{"localhost"}}
+	srv := &SMTP{Store: store, Scanner: &core.Scanner{Store: store, Resolver: milterStubDNS{}}, Queue: queue, CIDRs: []*net.IPNet{trusted}, Domains: []string{"example.test"}}
 	done := make(chan struct{})
 	go func() { defer close(done); if peer, err := listener.Accept(); err == nil { srv.handle(peer) } }()
 	conn, err := net.Dial("tcp", listener.Addr().String())
@@ -155,10 +155,10 @@ func TestSMTPDotTransparencyDurableOriginal(t *testing.T) {
 	}
 	read("220 ")
 	send("HELO localhost", "250 ")
-	send("MAIL FROM:<sender@localhost>", "250 ")
-	send("RCPT TO:<user@localhost>", "250 ")
+	send("MAIL FROM:<sender@example.test>", "250 ")
+	send("RCPT TO:<user@example.test>", "250 ")
 	send("DATA", "354 ")
-	if _, err := io.WriteString(conn, "From: sender@localhost\r\nTo: user@localhost\r\nDate: Tue, 01 Jan 2030 00:00:00 +0000\r\nMessage-ID: <dot@localhost>\r\nSubject: dot transparency\r\n\r\n..leading dot\r\n.\r\n"); err != nil { t.Fatal(err) }
+	if _, err := io.WriteString(conn, "From: sender@example.test\r\nTo: user@example.test\r\nDate: Tue, 01 Jan 2030 00:00:00 +0000\r\nMessage-ID: <dot@example.test>\r\nSubject: dot transparency\r\n\r\n..leading dot\r\n.\r\n"); err != nil { t.Fatal(err) }
 	read("250 ")
 	send("QUIT", "221 ")
 	<-done

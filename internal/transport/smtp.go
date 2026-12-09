@@ -197,7 +197,7 @@ func SMTPFromEnv(store *core.Store, relay *Relay) (*SMTP, error) {
 		// Validate the raw configured DNS name before any case conversion.
 		// Unicode simple-case conversion can map lookalikes such as U+212A
 		// (Kelvin sign) onto ASCII k, silently authorizing another domain.
-		if !isASCIIDomain(piece) || !validSMTPRecipientDomain(piece) {
+		if !isASCIIDomain(piece) || !validSMTPRecipientDomain(strings.ToLower(piece)) {
 			return nil, errors.New("invalid allowed recipient domain")
 		}
 		s.Domains = append(s.Domains, strings.ToLower(piece))

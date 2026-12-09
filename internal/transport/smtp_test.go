@@ -62,7 +62,10 @@ func TestSMTPQuarantineAndXForward(t *testing.T) {
 		read(expect)
 	}
 	read("220 ")
-	send("HELO test.example.net", "250 ")
+	send("EHLO test.example.net", "250-")
+	read("250-")
+	read("250-")
+	read("250 ")
 	send("RCPT TO:<alice@example.org>", "503 ")
 	send("XFORWARD addr=203.0.113.8", "250 ")
 	send("MAIL FROM:<spam@example.net>", "250 ")

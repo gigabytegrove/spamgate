@@ -37,7 +37,7 @@ func TestSMTPXForwardPartialIdentityPreservesNullSenderSPF(t *testing.T) {
 			defer listener.Close()
 			_, trusted, _ := net.ParseCIDR("127.0.0.1/32")
 			srv := &SMTP{Store: store, Scanner: &core.Scanner{Store: store, Resolver: smtpNullSenderResolver{}},
-				CIDRs: []*net.IPNet{trusted}, Domains: []string{"localhost"}, Queue: queue}
+				CIDRs: []*net.IPNet{trusted}, Domains: []string{"example.test"}, Queue: queue}
 			done := make(chan struct{})
 			go func() {
 				defer close(done)
@@ -61,12 +61,15 @@ func TestSMTPXForwardPartialIdentityPreservesNullSenderSPF(t *testing.T) {
 				read(prefix)
 			}
 			read("220 ")
-			send("HELO "+tc.greeting, "250 ")
+			send("EHLO "+tc.greeting, "250-")
+			read("250-")
+			read("250-")
+			read("250 ")
 			send("XFORWARD "+tc.xforward, "250 ")
 			send("MAIL FROM:<>", "250 ")
-			send("RCPT TO:<recipient@localhost>", "250 ")
+			send("RCPT TO:<recipient@example.test>", "250 ")
 			send("DATA", "354 ")
-			if _, err := fmt.Fprint(conn, "From: sender@example.org\r\nTo: recipient@localhost\r\nDate: Fri, 30 Oct 2026 00:00:00 +0000\r\nMessage-ID: <partial@localhost>\r\nSubject: partial XFORWARD identity\r\n\r\nNormal delivery status notification\r\n.\r\n"); err != nil { t.Fatal(err) }
+			if _, err := fmt.Fprint(conn, "From: sender@example.org\r\nTo: recipient@example.test\r\nDate: Fri, 30 Oct 2026 00:00:00 +0000\r\nMessage-ID: <partial@example.test>\r\nSubject: partial XFORWARD identity\r\n\r\nNormal delivery status notification\r\n.\r\n"); err != nil { t.Fatal(err) }
 			read("250 ")
 			send("QUIT", "221 ")
 			<-done
@@ -94,7 +97,7 @@ func TestSMTPXForwardRejectsDuplicateIdentityAcrossCommands(t *testing.T) {
 	if err != nil { t.Fatal(err) }
 	defer listener.Close()
 	_, trusted, _ := net.ParseCIDR("127.0.0.1/32")
-	srv := &SMTP{Store: store, CIDRs: []*net.IPNet{trusted}, Domains: []string{"localhost"}}
+	srv := &SMTP{Store: store, CIDRs: []*net.IPNet{trusted}, Domains: []string{"example.test"}}
 	done := make(chan struct{})
 	go func() { defer close(done); if peer, err := listener.Accept(); err == nil { srv.handle(peer) } }()
 	conn, err := net.Dial("tcp", listener.Addr().String())
@@ -113,7 +116,10 @@ func TestSMTPXForwardRejectsDuplicateIdentityAcrossCommands(t *testing.T) {
 		read(code)
 	}
 	read("220 ")
-	send("HELO relay.internal", "250 ")
+	send("EHLO relay.internal", "250-")
+	read("250-")
+	read("250-")
+	read("250 ")
 	send("XFORWARD ADDR=198.51.100.10", "250 ")
 	send("XFORWARD ADDR=203.0.113.12", "501 ")
 	send("XFORWARD HELO=mx.example.org", "250 ")

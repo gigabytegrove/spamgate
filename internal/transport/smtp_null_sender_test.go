@@ -29,7 +29,7 @@ func TestSMTPNullReversePathSurvivesDurableHandoff(t *testing.T) {
 	sends := 0
 	queue, err := NewDeliveryQueue(dir, store, func(_ context.Context, m core.Message, raw []byte) error {
 		sends++
-		if m.Sender != "" || len(m.Recipients) != 1 || m.Recipients[0] != "recipient@localhost" {
+		if m.Sender != "" || len(m.Recipients) != 1 || m.Recipients[0] != "recipient@example.test" {
 			t.Fatalf("null reverse path changed before relay: %+v", m)
 		}
 		if !strings.Contains(string(raw), "Subject: delivery report") {
@@ -48,7 +48,7 @@ func TestSMTPNullReversePathSurvivesDurableHandoff(t *testing.T) {
 	_, trusted, _ := net.ParseCIDR("127.0.0.1/32")
 	srv := &SMTP{
 		Store: store, Scanner: &core.Scanner{Store: store, Resolver: smtpNullSenderResolver{}},
-		CIDRs: []*net.IPNet{trusted}, Domains: []string{"localhost"}, Queue: queue,
+		CIDRs: []*net.IPNet{trusted}, Domains: []string{"example.test"}, Queue: queue,
 	}
 	done := make(chan struct{})
 	go func() {
@@ -80,12 +80,17 @@ func TestSMTPNullReversePathSurvivesDurableHandoff(t *testing.T) {
 	}
 	read("220 ")
 	send("HELO relay.internal", "250 ")
+	send("XFORWARD ADDR=127.0.0.1", "503 ")
+	send("EHLO relay.internal", "250-")
+	read("250-")
+	read("250-")
+	read("250 ")
 	send("XFORWARD ADDR=127.0.0.1 ADDR=127.0.0.2", "501 ")
 	send("XFORWARD ADDR=127.0.0.1 HELO=mx.example.org", "250 ")
 	send("MAIL FROM:<>", "250 ")
-	send("RCPT TO:<recipient@localhost>", "250 ")
+	send("RCPT TO:<recipient@example.test>", "250 ")
 	send("DATA", "354 ")
-	if _, err := fmt.Fprint(conn, "From: person@example.org\r\nTo: recipient@localhost\r\nDate: Fri, 30 Oct 2026 00:00:00 +0000\r\nMessage-ID: <dsn@localhost>\r\nSubject: delivery report\r\n\r\nAutomated report\r\n.\r\n"); err != nil {
+	if _, err := fmt.Fprint(conn, "From: person@example.org\r\nTo: recipient@example.test\r\nDate: Fri, 30 Oct 2026 00:00:00 +0000\r\nMessage-ID: <dsn@example.test>\r\nSubject: delivery report\r\n\r\nAutomated report\r\n.\r\n"); err != nil {
 		t.Fatal(err)
 	}
 	read("250 ")

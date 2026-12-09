@@ -19,7 +19,7 @@ var (
 func readSMTPCommand(reader *bufio.Reader) (string, error) {
 	line, err := readLineLimited(reader, 512)
 	if err != nil {
-		return "", fmt.Errorf("%w: %v", errSMTPCommandMalformed, err)
+		return "", fmt.Errorf("%w: %w", errSMTPCommandMalformed, err)
 	}
 	if len(line) < 2 || !bytes.HasSuffix(line, []byte("\r\n")) {
 		return "", fmt.Errorf("%w: command must end with CRLF", errSMTPCommandMalformed)

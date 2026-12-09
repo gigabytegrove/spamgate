@@ -5,7 +5,6 @@ import (
  "errors"
  "io"
  "net"
- "strings"
  "testing"
  "time"
 )
@@ -48,7 +47,7 @@ func TestSMTPResponseBlockedPeerTimesOut(t *testing.T) {
  // waiting for its bounded deadline, without waiting five seconds in tests.
  // A closed peer must fail promptly rather than silently succeeding.
  _ = peer.Close()
- err := smtpWriteResponse(server, bufio.NewWriter(server), strings.Repeat("X", 1024))
+ err := smtpWriteResponse(server, bufio.NewWriter(server), "250 Ready\r\n")
  if err == nil || !errors.Is(err, io.ErrClosedPipe) {
   t.Fatalf("expected closed pipe, got %v", err)
  }

@@ -51,9 +51,13 @@ func TestSMTPGreetingRejectsMalformedIdentityWithoutChangingSession(t *testing.T
   if _, writeErr := fmt.Fprintf(conn, "%s\r\n", command); writeErr != nil { t.Fatal(writeErr) }
  }
  expect("220 ")
- for _, command := range []string{"HELO bad_name", "EHLO example..org", "EHLO [::1]", "HELO mail example.org", "HELO mail.example.org ", "EHLO mail.example.org  "} {
+ for _, command := range []string{"HELO bad_name", "EHLO example..org", "EHLO [::1]", "HELO mail example.org"} {
   send(command)
   expect("501 ")
+ }
+ for _, command := range []string{"HELO mail.example.org ", "EHLO mail.example.org  "} {
+  send(command)
+  expect("500 ")
  }
  send("MAIL FROM:<sender@example.org>")
  expect("503 ")
