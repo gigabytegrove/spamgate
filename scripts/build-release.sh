@@ -15,8 +15,8 @@ fi
 major="${BASH_REMATCH[1]}"
 minor="${BASH_REMATCH[2]}"
 patch="${BASH_REMATCH[3]}"
-if (( major < 1 || (major == 1 && (minor < 27 || (minor == 27 && patch < 3))) )); then
-  echo "STOP: $GOVERSION is older than the required patched Go 1.27.3." >&2
+if (( major < 1 || (major == 1 && (minor < 27 || (minor == 27 && patch < 5))) )); then
+  echo "STOP: $GOVERSION is older than the required patched Go 1.27.5." >&2
   echo 'Install an up-to-date, supported Go release from https://go.dev/dl/ and rebuild.' >&2
   exit 2
 fi
